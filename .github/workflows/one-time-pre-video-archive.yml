@@ -1,0 +1,28 @@
+name: One-time pre-video archive
+on:
+  push:
+    branches: ['archive/pre-video-overhaul-20261212']
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 77d2d2859c1ae75baeb353166d27bea34b331317
+          fetch-depth: 1
+      - name: Archive exact pre-change tracked tree
+        run: |
+          test "$(git rev-parse HEAD)" = "77d2d2859c1ae75baeb353166d27bea34b331317"
+          git archive --format=zip --output=mathewursua-pre-video-77d2d28.zip HEAD
+          sha256sum mathewursua-pre-video-77d2d28.zip > SHA256SUMS.txt
+          git ls-tree -r HEAD > tree-manifest.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mathewursua-pre-video-77d2d28
+          path: |
+            mathewursua-pre-video-77d2d28.zip
+            SHA256SUMS.txt
+            tree-manifest.txt
+          retention-days: 7
