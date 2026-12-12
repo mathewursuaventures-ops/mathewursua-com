@@ -374,3 +374,14 @@ header .mast {
   /* Preserve generous desktop card margins but eliminate the 768px overflow. */
   .mu-book-promo, .mu-history-gallery { margin-left: 0; margin-right: 0; }
 }
+
+/* Editorial video standard — 2026-12-12: native preview, no click-to-load facade. */
+.mu-video-frame{width:100%;max-width:960px;min-height:200px;aspect-ratio:16/9;position:relative;overflow:hidden;background:#e8e9e9}
+.mu-video-frame iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:0}
+.mu-video-feature{border-top-width:3px;padding:28px 0 24px}
+.mu-video-feature .mu-video-deck{font-size:1.15rem;line-height:1.55}
+.mu-video-link a:focus-visible,.mu-video-frame iframe:focus-visible{outline:3px solid #815b13;outline-offset:3px}
+.mu-related-reading{margin:30px 0;padding:18px 0;border-top:1px solid #68757B;border-bottom:1px solid #CDD2D4}
+.mu-watch-page{max-width:960px;margin:0 auto;padding:32px 20px 52px;overflow-wrap:break-word}
+.mu-watch-page h1{font:800 clamp(1.85rem,5vw,3.2rem)/1.15 Helvetica,Arial,sans-serif;margin:10px 0 18px}
+.mu-watch-page .mu-video-frame{margin:24px 0 10px}

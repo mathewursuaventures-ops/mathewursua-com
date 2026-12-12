@@ -29,7 +29,7 @@ for page,url in canonicals.items():
   if page=='index.html':
    g=schema[0]['@graph'];person=next(x for x in g if x.get('@type')=='Person');profile=next(x for x in g if x.get('@type')=='ProfilePage')
    check('home Person ID',person['@id']=='https://mathewursua.com/#person' and person['name']=='Mathew Ursua')
-   check('home Person sameAs',person.get('sameAs')==['https://mathewursua.substack.com/'])
+   check('home Person sameAs',person.get('sameAs')==['https://mathewursua.substack.com/','https://about.me/themathewursua','https://meantforbrains.wordpress.com/','https://about.me/mathewursua','https://meantforbrains.wordpress.com/about/'])
    check('ProfilePage mainEntity',profile.get('mainEntity')=={'@id':person['@id']})
   else:
    check('portfolio is a collection page about same person',schema[0].get('@type')=='CollectionPage' and schema[0].get('about',{}).get('@id')=='https://mathewursua.com/#person')
@@ -49,7 +49,7 @@ for page,url in canonicals.items():
   elif href.startswith('/'):
    if href=='/':continue
    if '#' in href:href=href.split('#')[0]
-   check(page+' local absolute path '+href,(ROOT/href.lstrip('/')).is_file())
+   check(page+' local absolute path '+href,(ROOT/href.lstrip('/')).is_file() or (href.endswith('/') and (ROOT/href.lstrip('/')/'index.html').is_file()))
   else:
    clean=href.split('#')[0].split('?')[0]
    if clean:check(page+' local linked file '+clean,(ROOT/clean).is_file(),clean)
@@ -86,7 +86,7 @@ for pg in canonicals:
 check('footer links match on both pages',str(parsed['index.html'].select_one('nav.mu-social-links'))==str(parsed['portfolio.html'].select_one('nav.mu-social-links')))
 check('old publication card CTA removed', 'Writing on Substack ↗' not in (ROOT/'index.html').read_text())
 check('book CTA retained',any(a.get('href')=='https://a.co/d/0e0VC77t' for a in parsed['index.html'].select('a.mu-book-buy')))
-check('Honolulu video retained',parsed['index.html'].select_one('iframe[src="https://www.youtube-nocookie.com/embed/j6mDC0QaW_s"]') is not None)
+check('Honolulu video retained',parsed['index.html'].select_one('iframe[src^="https://www.youtube-nocookie.com/embed/j6mDC0QaW_s?"]') is not None)
 check('Mileka article link retained',any(a.get('href')=='https://mathewursua.substack.com/p/why-independent-photographers-must' for a in parsed['index.html'].select('a[href]')))
 check('no GA fake measurement ID',not any(re.search(r'G-[A-Z0-9]{6,}',(ROOT/page).read_text()) for page in canonicals))
 check('Option C steel gray CSS rules included','Lillian Option C' in (ROOT/'assets/site.css').read_text() and '#68757B' in (ROOT/'assets/site.css').read_text())
@@ -96,7 +96,7 @@ try:
  urls=[n.text for n in ET.parse(ROOT/'sitemap.xml').findall('.//s:loc',ns)]
  public_letter_url="https://mathewursua.com/assets/public/letters/2026-11-17-shane-grace-photo-editor-open-letter.pdf"
  public_letter_path=ROOT/"assets/public/letters/2026-11-17-shane-grace-photo-editor-open-letter.pdf"
- check('sitemap canonical pages plus approved public PDF',urls==list(canonicals.values())+['https://mathewursua.com/new-frontiers-in-social-justice.html',public_letter_url,'https://mathewursua.com/donate.html','https://mathewursua.com/zelle.html'],str(urls))
+ check('sitemap canonical pages plus approved public PDF',urls==list(canonicals.values())+['https://mathewursua.com/new-frontiers-in-social-justice.html',public_letter_url,'https://mathewursua.com/donate.html','https://mathewursua.com/zelle.html','https://mathewursua.com/grandfathers-car.html','https://mathewursua.com/athenian-tragedy/'],str(urls))
  check('public Grace letter exists and matches verified SHA-256',public_letter_path.is_file() and hashlib.sha256(public_letter_path.read_bytes()).hexdigest()=="40f354c6aa4bc1216dc57933491ba3abe89f914a227747732007c0354acd185e",str(public_letter_path))
 except Exception as e:check('sitemap XML parsed',False,str(e))
 check('robots sitemap discovery', 'Sitemap: https://mathewursua.com/sitemap.xml' in (ROOT/'robots.txt').read_text())
@@ -127,9 +127,9 @@ nf=BeautifulSoup(nf_source,'html.parser')
 nc=nf.find('link',rel='canonical')
 check('frontiers canonical',nc is not None and nc.get('href')=='https://mathewursua.com/new-frontiers-in-social-justice.html')
 check('frontiers editorial hero',nf.select_one('h1#nf-hero-heading') is not None and nf.select_one('main#main') is not None)
-check('frontiers sections',[e.get('id') for e in nf.select('.nf-chapter-kicker')]==['frontier-i','frontier-ii','frontier-iii'])
+check('frontiers sections',[e.get('id') for e in nf.select('.nf-chapter-kicker')]==['frontier-i','frontier-ii','frontier-iii','frontier-iv'])
 check('frontiers full copy',len(nf.select_one('main#main').get_text(' ',strip=True).split())>6500)
-check('frontiers four images',len(nf.select('.nf-hero-art img'))==1 and len(nf.select('.nf-chapter-art img'))==3)
+check('frontiers five images',len(nf.select('.nf-hero-art img'))==1 and len(nf.select('.nf-chapter-art img'))==4)
 for img in nf.find_all('img'):
  src=img.get('src','')
  check('frontiers image '+src,src.startswith('assets/') and (ROOT/src).is_file() and bool(img.get('alt')))
@@ -150,11 +150,38 @@ for filename in ['index.html','portfolio.html','new-frontiers-in-social-justice.
  nav_soup=BeautifulSoup((ROOT/filename).read_text(),'html.parser')
  nav=nav_soup.select_one('nav[aria-label="Main navigation"]')
  links=nav.find_all('a') if nav else []
- check(filename+' three destinations',[x.get_text(' ',strip=True) for x in links]==['Home','Photography','New Frontiers'])
+ check(filename+' four destinations',[x.get_text(' ',strip=True) for x in links]==['Home','Photography','New Frontiers','My Grandfather’s Car'])
  expected={'index.html':'/','portfolio.html':'portfolio.html','new-frontiers-in-social-justice.html':'new-frontiers-in-social-justice.html'}[filename]
  check(filename+' active link',[x.get('href') for x in links if x.get('aria-current')=='page']==[expected])
 signature=(ROOT/'assets/signature-header.png').read_bytes()
 check('signature immutable Git blob',hashlib.sha1(b'blob '+str(len(signature)).encode()+bytes([0])+signature).hexdigest()=='8317c7e1cc776249f5b9ffa7c6dc864fb7e89c7f')
+
+# Video release: preserve approved film IDs, native preview and explicit no autoplay.
+from urllib.parse import urlparse, parse_qs
+from collections import Counter
+video_expected={'index.html':['2ViD6xX4fe4','j6mDC0QaW_s'],'grandfathers-car.html':['9aL1NHoD2y4','3qE0xqvURXU'],'athenian-tragedy/index.html':['2ViD6xX4fe4']}
+for page,expected in video_expected.items():
+ source=(ROOT/page).read_text(); soup=BeautifulSoup(source,'html.parser'); frames=soup.select('iframe')
+ check(page+' exact native video order',[urlparse(x['src']).path.split('/')[-1] for x in frames]==expected)
+ check(page+' no custom click facade',not soup.select('.vid-poster,.video-load') and 'autoplay=1' not in source)
+ for frame in frames:
+  url=urlparse(frame['src']); vid=url.path.split('/')[-1]; params=parse_qs(url.query)
+  check(page+' native preview '+vid,url.netloc=='www.youtube-nocookie.com' and frame.get('loading')=='eager' and params.get('autoplay')==['0'] and params.get('playsinline')==['1'] and frame.has_attr('allowfullscreen') and bool(frame.get('title')))
+  check(page+' video repeat policy '+vid,(params.get('loop')==['1'] and params.get('playlist')==[vid]) if vid=='3qE0xqvURXU' else 'loop' not in params)
+  check(page+' YouTube fallback '+vid,soup.find('a',href='https://www.youtube.com/watch?v='+vid) is not None)
+ check(page+' unique IDs',all(v==1 for v in Counter(x['id'] for x in soup.select('[id]')).values()))
+watch=BeautifulSoup((ROOT/'athenian-tragedy/index.html').read_text(),'html.parser')
+check('watch page canonical',watch.find('link',rel='canonical')['href']=='https://mathewursua.com/athenian-tragedy/' and len(watch.find_all('h1'))==1)
+video_schema=json.loads(watch.find('script',type='application/ld+json').string)
+check('watch page metadata',video_schema['@type']=='VideoObject' and video_schema['embedUrl'].endswith('/2ViD6xX4fe4') and video_schema['thumbnailUrl']==['https://i.ytimg.com/vi/2ViD6xX4fe4/hqdefault.jpg'])
+check('watch page in sitemap','https://mathewursua.com/athenian-tragedy/' in urls)
+for el in watch.select('[href],[src]'):
+ for attr in ('href','src'):
+  link=el.get(attr,'')
+  if link.startswith('/') and not link.startswith('/#') and link!='/':
+   path=ROOT/link.lstrip('/').split('#')[0];check('watch page local asset '+link,path.is_file() or (path/'index.html').is_file())
+check('home watch page link',parsed['index.html'].find('a',href='/athenian-tragedy/') is not None)
+check('home context links',all(parsed['index.html'].find('a',href=x) is not None for x in ['https://meantforbrains.wordpress.com/moving-life/#part-i','https://meantforbrains.wordpress.com/moving-life/#part-ii','https://meantforbrains.wordpress.com/about/','https://about.me/mathewursua','https://about.me/themathewursua']))
 
 # Report
 import tempfile
