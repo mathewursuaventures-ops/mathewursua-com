@@ -129,10 +129,20 @@ check('frontiers canonical',nc is not None and nc.get('href')=='https://mathewur
 check('frontiers editorial hero',nf.select_one('h1#nf-hero-heading') is not None and nf.select_one('main#main') is not None)
 check('frontiers sections',[e.get('id') for e in nf.select('.nf-chapter-kicker')]==['frontier-i','frontier-ii','frontier-iii','frontier-iv','frontier-v','frontier-vi'])
 check('frontiers full copy',len(nf.select_one('main#main').get_text(' ',strip=True).split())>6500)
-check('frontiers six original conceptual images',len(nf.select('.nf-hero-art img'))==1 and len(nf.select('.nf-chapter-art img'))==5)
+check('frontiers seven conceptual images',len(nf.select('.nf-hero-art img'))==1 and len(nf.select('.nf-chapter-art img'))==6)
 check('frontiers six navigation anchors',[a.get('href') for a in nf.select('.nf-internal-nav a')]==['#frontier-i','#frontier-ii','#frontier-iii','#frontier-iv','#frontier-v','#frontier-vi'])
 v_art=nf.select_one('.nf-chapter-art img[src="assets/illustrations/nf-expression-red-v01.webp"]')
 check('Frontier V approved illustration',v_art is not None and v_art.get('width')=='2172' and v_art.get('height')=='724' and (ROOT/'assets/illustrations/nf-expression-red-v01.webp').is_file())
+# Frontier VI approved conceptual illustration must appear directly below its heading.
+vi_heading=nf.select_one('#frontier-vi')
+vi_title=vi_heading.find_next_sibling('h2') if vi_heading else None
+vi_figure=vi_title.find_next_sibling() if vi_title else None
+vi_art=vi_figure.select_one('img') if vi_figure and 'nf-chapter-art' in vi_figure.get('class',[]) else None
+vi_path=ROOT/'assets/illustrations/nf-self-authorship-red-v01.webp'
+check('Frontier VI approved illustration',vi_art is not None and vi_art.get('src')=='assets/illustrations/nf-self-authorship-red-v01.webp' and vi_art.get('width')=='2172' and vi_art.get('height')=='724' and bool(vi_art.get('alt')) and vi_figure.find('figcaption') is not None and vi_path.is_file())
+if vi_path.is_file():
+ raw=vi_path.read_bytes()
+ check('Frontier VI illustration hash',hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest()=='f70e76ed0a2b20a4ccdc72ec20f550852e511bfb')
 # Frontier VI documentary assets are distinct from the earlier conceptual artwork.
 from PIL import Image
 expected_documentary=[
