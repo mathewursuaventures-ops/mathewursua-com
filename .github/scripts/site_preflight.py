@@ -164,7 +164,15 @@ for a in nf.select('a[href]'):
  elif href!='/' and not href.startswith(('https:','http:','mailto:')):
   local=href.split('#',1)[0]
   if local: check('frontiers relative link '+href,(ROOT/local).is_file())
-check('frontiers CSS',nf.find('link',href='assets/new-frontiers.css') is not None and (ROOT/'assets/new-frontiers.css').is_file())
+# Cache-bust the editorial stylesheet with its own Git blob fingerprint.
+nf_css=ROOT/'assets/new-frontiers.css'
+raw_css=nf_css.read_bytes()
+css_hash=hashlib.sha1(b'blob '+str(len(raw_css)).encode()+bytes([0])+raw_css).hexdigest()[:12]
+check('frontiers CSS fingerprint',nf.find('link',href='assets/new-frontiers.css?v='+css_hash) is not None)
+critical=nf.select_one('style#nf-media-critical')
+critical_css=critical.get_text() if critical else ''
+media_rules=[".nf-article .nf-documentary{box-sizing:border-box;width:100%;max-width:620px;margin:2rem auto 2.5rem}",".nf-documentary img{display:block;box-sizing:border-box;width:100%;max-width:100%;height:auto;border:1px solid #462a2b;border-radius:2px}",".nf-article .nf-video{box-sizing:border-box;width:100%;max-width:720px;margin:2.2rem auto 2.5rem}",".nf-video-frame{position:relative;box-sizing:border-box;width:100%;max-width:100%;aspect-ratio:16/9;background:#0b090a;border:1px solid #462a2b}",".nf-video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}"]
+check('frontiers media sizing fallback',all(rule in critical_css and rule in raw_css.decode('utf-8') for rule in media_rules))
 teaser=parsed['index.html'].select_one('.mu-frontiers-teaser a')
 check('frontiers homepage teaser',teaser is not None and teaser.get('href')=='new-frontiers-in-social-justice.html')
 for filename in ['index.html','portfolio.html','new-frontiers-in-social-justice.html']:
