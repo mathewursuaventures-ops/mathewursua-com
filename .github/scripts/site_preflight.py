@@ -127,12 +127,30 @@ nf=BeautifulSoup(nf_source,'html.parser')
 nc=nf.find('link',rel='canonical')
 check('frontiers canonical',nc is not None and nc.get('href')=='https://mathewursua.com/new-frontiers-in-social-justice.html')
 check('frontiers editorial hero',nf.select_one('h1#nf-hero-heading') is not None and nf.select_one('main#main') is not None)
-check('frontiers sections',[e.get('id') for e in nf.select('.nf-chapter-kicker')]==['frontier-i','frontier-ii','frontier-iii','frontier-iv','frontier-v'])
+check('frontiers sections',[e.get('id') for e in nf.select('.nf-chapter-kicker')]==['frontier-i','frontier-ii','frontier-iii','frontier-iv','frontier-v','frontier-vi'])
 check('frontiers full copy',len(nf.select_one('main#main').get_text(' ',strip=True).split())>6500)
-check('frontiers six images',len(nf.select('.nf-hero-art img'))==1 and len(nf.select('.nf-chapter-art img'))==5)
-check('frontiers five navigation anchors',[a.get('href') for a in nf.select('.nf-internal-nav a')]==['#frontier-i','#frontier-ii','#frontier-iii','#frontier-iv','#frontier-v'])
+check('frontiers six original conceptual images',len(nf.select('.nf-hero-art img'))==1 and len(nf.select('.nf-chapter-art img'))==5)
+check('frontiers six navigation anchors',[a.get('href') for a in nf.select('.nf-internal-nav a')]==['#frontier-i','#frontier-ii','#frontier-iii','#frontier-iv','#frontier-v','#frontier-vi'])
 v_art=nf.select_one('.nf-chapter-art img[src="assets/illustrations/nf-expression-red-v01.webp"]')
 check('Frontier V approved illustration',v_art is not None and v_art.get('width')=='2172' and v_art.get('height')=='724' and (ROOT/'assets/illustrations/nf-expression-red-v01.webp').is_file())
+# Frontier VI documentary assets are distinct from the earlier conceptual artwork.
+from PIL import Image
+expected_documentary=[
+ ('assets/photography/frontier-vi-moving-life-2022-03-04.webp',1088,1336,'5ad889a9fcee0fafdda64d82f0ea41a7024a2d94'),
+ ('assets/photography/frontier-vi-fortune-is-home-2021-01-21.jpg',1080,1080,'0851a01ab92c064f26f7c706181471a10737ffca')]
+doc_images=nf.select('.nf-documentary img')
+check('Frontier VI documentary photo order',[img.get('src') for img in doc_images]==[x[0] for x in expected_documentary])
+for path,width,height,expected_blob in expected_documentary:
+ img=nf.select_one(f'.nf-documentary img[src="{path}"]')
+ file=ROOT/path
+ check('Frontier VI photo captions '+path,img is not None and bool(img.get('alt')) and img.get('width')==str(width) and img.get('height')==str(height) and img.find_parent('figure').find('figcaption') is not None and file.is_file())
+ if file.is_file():
+  raw=file.read_bytes()
+  check('Frontier VI original photo bytes '+path,hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest()==expected_blob)
+  with Image.open(file) as photo: check('Frontier VI photo dimensions '+path,photo.size==(width,height))
+video=nf.select_one('.nf-video iframe')
+check('Frontier VI closing video',video is not None and video.get('src')=='https://www.youtube-nocookie.com/embed/_Fw4HDQGlbw' and video.has_attr('allowfullscreen') and bool(video.get('title')) and nf.select_one('.nf-video a[href="https://www.youtube.com/watch?v=_Fw4HDQGlbw"]') is not None)
+check('Frontier VI only approved copy','[AUTHOR REVIEW' not in nf_source and '[FINAL ELEMENT' not in nf_source)
 for img in nf.find_all('img'):
  src=img.get('src','')
  check('frontiers image '+src,src.startswith('assets/') and (ROOT/src).is_file() and bool(img.get('alt')))
